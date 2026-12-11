@@ -50,33 +50,14 @@ input[type=range]::-moz-range-track{height:4px;background:#334155;border-radius:
 
 <!-- VIEW 1: CAMERA -->
 <main id="view-camera" class="flex-1 flex flex-col relative bg-black overflow-hidden min-h-0">
-  <div class="relative flex-1 flex items-center justify-center overflow-hidden min-h-0">
-    <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-    <div id="camera-grid-overlay" class="absolute inset-4 sm:inset-8 border border-white/25 rounded-2xl pointer-events-none camera-grid hidden">
-      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/50 text-white/90 text-xs px-3 py-1 rounded-full whitespace-nowrap">Giữ máy thẳng, đủ sáng, chờ nét rồi bấm chụp</div>
-    </div>
-
-    <div id="camera-fallback-card" class="hidden absolute max-w-md mx-4 bg-slate-900/95 border border-slate-800 p-6 rounded-2xl text-center shadow-2xl z-10">
-      <h2 class="text-lg font-bold mb-2">Cần quyền truy cập Camera</h2>
-      <p id="camera-error-msg" class="text-sm text-slate-400 mb-5 leading-relaxed">Hãy cho phép Camera hoặc chọn ảnh có sẵn.</p>
-      <div class="flex flex-col sm:flex-row gap-3 justify-center">
-        <button onclick="startCamera()" class="px-4 py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-xl text-sm">Cấp quyền lại</button>
-        <button onclick="triggerNativeCamera()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm border border-slate-700">Mở camera máy</button>
-        <button onclick="triggerUpload()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm border border-slate-700">Tải ảnh</button>
-      </div>
-    </div>
-
+  <div class="relative flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center min-h-0">
     <div class="absolute top-4 left-4 z-20 flex bg-slate-900/80 border border-white/15 rounded-full p-1 text-xs font-semibold">
       <button id="mode-single" onclick="setCaptureMode('single')">Chụp đơn</button>
       <button id="mode-batch" onclick="setCaptureMode('batch')">Hàng loạt</button>
     </div>
-    <div id="focus-ring" class="hidden fixed pointer-events-none z-20 w-16 h-16 -ml-8 -mt-8 rounded-full border-2 border-amber-400"></div>
-
-    <div id="camera-top-controls" class="absolute top-4 right-4 flex flex-col gap-2.5 z-20 hidden">
-      <button id="btn-toggle-flash" onclick="toggleFlash()" title="Đèn flash" class="hidden w-11 h-11 rounded-full bg-slate-900/70 border border-white/15 text-lg">⚡</button>
-      <button id="btn-switch-camera" onclick="switchCamera()" title="Đổi camera" class="hidden w-11 h-11 rounded-full bg-slate-900/70 border border-white/15 text-lg">🔄</button>
-      <button onclick="triggerNativeCamera()" title="Chụp bằng camera máy (nét nhất)" class="w-11 h-11 rounded-full bg-sky-500/80 border border-white/20 text-lg">📷</button>
-    </div>
+    <div class="text-6xl">📷</div>
+    <h2 class="text-lg font-bold">Chụp hoặc chọn ảnh tài liệu</h2>
+    <p class="text-sm text-slate-400 max-w-xs leading-relaxed">Bấm nút tròn để mở camera máy (nét nhất), hoặc tải ảnh có sẵn lên. Đặt tài liệu đủ sáng, giữ máy thẳng.</p>
   </div>
 
   <div class="bg-slate-950/95 border-t border-slate-800 px-6 py-4 flex items-center justify-around shrink-0 z-20">
@@ -84,7 +65,7 @@ input[type=range]::-moz-range-track{height:4px;background:#334155;border-radius:
       <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-lg">🖼️</div>
       <span class="text-xs font-medium">Tải ảnh lên</span>
     </button>
-    <button id="btn-shutter" onclick="capturePhoto()" class="w-[72px] h-[72px] rounded-full p-1.5 border-4 border-white/90 flex items-center justify-center active:scale-90 transition">
+    <button id="btn-shutter" onclick="triggerNativeCamera()" title="Chụp bằng camera máy" class="w-[72px] h-[72px] rounded-full p-1.5 border-4 border-white/90 flex items-center justify-center active:scale-90 transition">
       <div class="w-full h-full rounded-full bg-white"></div>
     </button>
     <button onclick="rightButton()" class="flex flex-col items-center gap-1.5 text-slate-300 active:scale-95 p-2">
@@ -219,7 +200,6 @@ const state = {
   captureMode: 'single', queue: [], editingId: null, srcDirty: false, autoFound: false
 };
 
-const videoEl = $('camera-video');
 const cropCanvas = $('crop-canvas'), cropCtx = cropCanvas.getContext('2d');
 const magnifierLoupe = $('magnifier-loupe'), magnifierCtx = $('magnifier-canvas').getContext('2d');
 const resultCanvas = $('result-canvas'), resultCtx = resultCanvas.getContext('2d');
@@ -244,11 +224,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const n = new Date(), p = v => String(v).padStart(2, '0');
   $('pdf-filename').value = `TaiLieu_Scan_${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}_${p(n.getHours())}${p(n.getMinutes())}`;
   selectFilterMode('supersharp', false);
-  startCamera();
   $('file-upload-input').addEventListener('change', handleFileUpload);
   $('native-camera-input').addEventListener('change', handleFileUpload);
   setupCropCanvasEvents();
-  videoEl.addEventListener('click', handleTapToFocus);
   window.addEventListener('resize', () => {
     if (state.currentView === 'crop') renderCropCanvas();
     if (state.currentView === 'filter') fitResultCanvas();
@@ -257,88 +235,19 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function switchView(name) {
   state.currentView = name;
-  if (name !== 'camera' && state.stream) { stopCamera(); videoEl.srcObject = null; }   // tắt camera khi không dùng để máy không bị nặng
   ['camera', 'crop', 'filter', 'review', 'batch'].forEach(v => {
     const el = $('view-' + v), on = v === name;
     el.classList.toggle('hidden', !on); el.classList.toggle('flex', on);
   });
-  if (name === 'crop') setTimeout(renderCropCanvas, 30);
+  if (name === 'crop') { setTimeout(renderCropCanvas, 30); setTimeout(renderCropCanvas, 250); }
   if (name === 'filter') setTimeout(fitResultCanvas, 30);
   if (name === 'batch') renderBatchView();
   if (name === 'review') renderReview();
 }
-function returnToCamera() { switchView('camera'); if (!state.stream || !state.stream.active) startCamera(); }
+function returnToCamera() { switchView('camera'); }
 function cancelCrop() { if (state.editingId) { endEdit(); switchView('review'); return; } returnToCamera(); }
 
 /* ---------- 1. CAMERA ---------- */
-async function startCamera() {
-  stopCamera();
-  const fallback = $('camera-fallback-card'), grid = $('camera-grid-overlay'), top = $('camera-top-controls');
-  const showFallback = msg => {
-    fallback.classList.remove('hidden'); grid.classList.add('hidden'); top.classList.add('hidden');
-    $('camera-error-msg').textContent = msg;
-  };
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showFallback('Trình duyệt không hỗ trợ Camera trực tiếp (cần mở file bằng https hoặc localhost). Hãy dùng "Mở camera máy" hoặc "Tải ảnh".');
-    return;
-  }
-  const f = { ideal: state.facingMode };
-  const hasIC = typeof ImageCapture !== 'undefined' && !!ImageCapture.prototype.takePhoto;
-  const fr = { frameRate: { ideal: 30, max: 30 } };
-  // Khung xem trước chỉ cần 1080p cho mượt; ảnh chụp độ phân giải cao lấy riêng bằng takePhoto()
-  const tries = hasIC
-    ? [{ width: { ideal: 1920 }, height: { ideal: 1080 }, ...fr }, { width: { ideal: 1280 }, height: { ideal: 720 }, ...fr }, {}]
-    : [{ width: { ideal: 2560 }, height: { ideal: 1440 }, ...fr }, { width: { ideal: 1920 }, height: { ideal: 1080 }, ...fr }, {}];
-  try {
-    let stream = null, lastErr = null;
-    for (const t of tries) {
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, ...t } }); break; }
-      catch (e) { lastErr = e; if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') throw e; }
-    }
-    if (!stream) throw lastErr || new Error('no camera');
-    state.stream = stream; videoEl.srcObject = stream; await videoEl.play();
-    fallback.classList.add('hidden'); grid.classList.remove('hidden'); top.classList.remove('hidden');
-
-    const track = stream.getVideoTracks()[0];
-    state.imageCapture = (typeof ImageCapture !== 'undefined' && track) ? new ImageCapture(track) : null;
-    const caps = track.getCapabilities ? track.getCapabilities() : {};
-    if (caps.focusMode && caps.focusMode.includes('continuous'))
-      track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-    $('btn-toggle-flash').classList.toggle('hidden', !caps.torch);
-    if (!state.imageCapture) showToast('Trình duyệt này chụp từ video (kém nét hơn). Bấm nút 📷 xanh để chụp bằng camera máy.', '💡');
-    const devs = await navigator.mediaDevices.enumerateDevices();
-    $('btn-switch-camera').classList.toggle('hidden', devs.filter(d => d.kind === 'videoinput').length < 2);
-  } catch (err) {
-    showFallback(err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
-      ? 'Bạn đã từ chối quyền Camera. Hãy bật lại trong cài đặt trình duyệt hoặc dùng "Tải ảnh".'
-      : 'Không tìm thấy Camera hoặc Camera đang được app khác dùng. Bạn có thể dùng "Mở camera máy" hoặc "Tải ảnh".');
-  }
-}
-function stopCamera() {
-  if (state.stream) state.stream.getTracks().forEach(t => t.stop());
-  state.stream = null; state.imageCapture = null; state.flashOn = false;
-}
-async function toggleFlash() {
-  if (!state.stream) return;
-  state.flashOn = !state.flashOn;
-  try { await state.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: state.flashOn }] }); }
-  catch (_) { state.flashOn = false; showToast('Thiết bị không bật được flash', '⚠️'); }
-}
-function switchCamera() { state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment'; startCamera(); }
-async function handleTapToFocus(e) {
-  if (!state.stream) return;
-  const ring = $('focus-ring');
-  ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
-  ring.classList.remove('hidden'); setTimeout(() => ring.classList.add('hidden'), 800);
-  try {
-    const track = state.stream.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
-    if (caps.focusMode && caps.focusMode.includes('single-shot')) {
-      await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }).catch(() => {});
-      setTimeout(() => track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}), 500);
-    }
-  } catch (_) {}
-}
-
 async function setSourceFromDrawable(src, w, h) {
   const k = Math.min(1, MAX_SRC / Math.max(w, h));
   state.sourceCanvas.width = Math.round(w * k); state.sourceCanvas.height = Math.round(h * k);
@@ -349,30 +258,6 @@ async function setSourceFromDrawable(src, w, h) {
   state.autoFound = !!f;
   if (f) state.corners = f; else resetCropCorners(false);
   await afterIngest();
-}
-
-async function capturePhoto() {
-  if (!state.stream || videoEl.readyState < 2) { showToast('Camera chưa sẵn sàng. Hãy tải ảnh lên!', '⚠️'); return; }
-  setLoading(true, 'Đang chụp ảnh độ phân giải cao...');
-  if (state.imageCapture && state.imageCapture.takePhoto) {
-    try {
-      let settings = {};
-      try {
-        const pc = await state.imageCapture.getPhotoCapabilities();
-        if (pc.imageWidth && pc.imageWidth.max) settings.imageWidth = pc.imageWidth.max;
-        if (pc.imageHeight && pc.imageHeight.max) settings.imageHeight = pc.imageHeight.max;
-      } catch (_) {}
-      let blob;
-      try { blob = await state.imageCapture.takePhoto(settings); } catch (_) { blob = await state.imageCapture.takePhoto(); }
-      const url = URL.createObjectURL(blob), img = new Image();
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
-      await setSourceFromDrawable(img, img.naturalWidth, img.naturalHeight);
-      URL.revokeObjectURL(url);
-      return;
-    } catch (err) { console.warn('takePhoto thất bại, dùng khung video', err); }
-  }
-  const best = await grabSharpestVideoFrame();
-  await setSourceFromDrawable(best, best.width, best.height);
 }
 
 function triggerUpload() { $('file-upload-input').click(); }
@@ -830,28 +715,6 @@ function autoCorners() {
   const f = autoDetectCorners(state.sourceCanvas);
   if (f) { state.corners = f; renderCropCanvas(); showToast('Đã tự động chọn mép giấy', '✅'); }
   else showToast('Không nhận diện được mép giấy, hãy kéo 4 góc.', '⚠️');
-}
-
-/* ===== CHỌN KHUNG HÌNH NÉT NHẤT (khi trình duyệt chỉ chụp được từ video) ===== */
-const _fc = document.createElement('canvas');
-function focusScore(v) {
-  const w = 480, h = Math.max(16, Math.round(w * v.videoHeight / v.videoWidth)); _fc.width = w; _fc.height = h;
-  const x = _fc.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data; let s = 0, s2 = 0, c = 0;
-  for (let y = 1; y < h - 1; y++) for (let xx = 1; xx < w - 1; xx++) {
-    const i = (y * w + xx) * 4 + 1, l = 4 * d[i] - d[i-4] - d[i+4] - d[i-w*4] - d[i+w*4];
-    s += l; s2 += l * l; c++;
-  }
-  return s2 / c - (s / c) ** 2;
-}
-async function grabSharpestVideoFrame() {
-  const best = document.createElement('canvas'); best.width = videoEl.videoWidth; best.height = videoEl.videoHeight;
-  const bx = best.getContext('2d'); let bs = -1;
-  for (let i = 0; i < 5; i++) {
-    const sc = focusScore(videoEl); if (sc > bs) { bs = sc; bx.drawImage(videoEl, 0, 0); }
-    if (i < 4) await new Promise(r => setTimeout(r, 70));
-  }
-  return best;
 }
 
 /* ===== CHỤP ĐƠN / HÀNG LOẠT ===== */
