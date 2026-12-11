@@ -58,6 +58,7 @@ input[type=range]::-moz-range-track{height:4px;background:#334155;border-radius:
     <div class="text-6xl">📷</div>
     <h2 class="text-lg font-bold">Chụp hoặc chọn ảnh tài liệu</h2>
     <p class="text-sm text-slate-400 max-w-xs leading-relaxed">Bấm nút tròn để mở camera máy (nét nhất), hoặc tải ảnh có sẵn lên. Đặt tài liệu đủ sáng, giữ máy thẳng.</p>
+    <button onclick="openCompress()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium">🗜️ Nén PDF</button>
   </div>
 
   <div class="bg-slate-950/95 border-t border-slate-800 px-6 py-4 flex items-center justify-around shrink-0 z-20">
@@ -147,6 +148,50 @@ input[type=range]::-moz-range-track{height:4px;background:#334155;border-radius:
   </div>
 </section>
 
+<!-- VIEW: NÉN PDF -->
+<section id="view-compress" class="hidden flex-1 flex-col bg-slate-950 overflow-hidden min-h-0">
+  <div class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center gap-2 shrink-0">
+    <button onclick="cmpBack()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">←</button>
+    <div><h2 class="font-bold text-base">Nén PDF</h2><p class="text-xs text-slate-400">Giảm dung lượng về mức bạn muốn</p></div>
+  </div>
+  <div class="flex-1 overflow-y-auto p-4 min-h-0"><div class="max-w-xl mx-auto flex flex-col gap-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <p class="text-xs text-slate-400 mb-2">1. Chọn file PDF</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="cmp-btn-current" onclick="cmpUseCurrent()" class="px-3 py-2.5 rounded-xl border text-sm disabled:opacity-40">📄 PDF hiện tại</button>
+        <button id="cmp-btn-upload" onclick="$('cmp-file-input').click()" class="px-3 py-2.5 rounded-xl border text-sm">⬆ Tải PDF lên</button>
+      </div>
+      <input type="file" id="cmp-file-input" accept="application/pdf,.pdf" class="hidden" onchange="cmpLoadFile(event)">
+      <p id="cmp-source-info" class="text-sm mt-3 text-slate-300">Chưa chọn file</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <p class="text-xs text-slate-400 mb-2">2. Dung lượng mong muốn</p>
+      <div class="flex gap-2">
+        <input id="cmp-target" type="number" min="1" step="any" value="1" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sky-400">
+        <select id="cmp-unit" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm"><option value="MB">MB</option><option value="KB">KB</option></select>
+      </div>
+      <div class="flex gap-2 mt-2 flex-wrap">
+        <button onclick="cmpPreset(300,'KB')" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">300 KB</button>
+        <button onclick="cmpPreset(500,'KB')" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">500 KB</button>
+        <button onclick="cmpPreset(1,'MB')" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">1 MB</button>
+        <button onclick="cmpPreset(2,'MB')" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">2 MB</button>
+        <button onclick="cmpPreset(5,'MB')" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">5 MB</button>
+      </div>
+      <label class="flex items-center gap-2 text-sm mt-3 text-slate-300"><input type="checkbox" id="cmp-gray"> Chuyển sang ảnh xám (nhỏ hơn nhiều)</label>
+      <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">Mỗi trang được chuyển thành ảnh rồi nén lại, nên văn bản trong PDF sẽ không còn chọn/sao chép được. App tự chọn độ phân giải và chất lượng cao nhất vẫn đạt dung lượng bạn muốn.</p>
+    </div>
+    <button id="cmp-run" onclick="runCompress()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 font-bold text-sm">🗜️ Nén PDF</button>
+    <div id="cmp-result" class="hidden bg-slate-900 border border-emerald-500/40 rounded-2xl p-4">
+      <p id="cmp-result-text" class="text-sm leading-relaxed"></p>
+      <label for="cmp-out-name" class="block text-[11px] text-slate-400 mt-3 mb-1">Tên file PDF đã nén:</label>
+      <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl px-3 py-2">
+        <input type="text" id="cmp-out-name" class="bg-transparent text-sm w-full focus:outline-none"><span class="text-slate-500 text-sm ml-1">.pdf</span>
+      </div>
+      <button onclick="cmpDownload()" class="w-full mt-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">⬇ Tải PDF đã nén</button>
+    </div>
+  </div></div>
+</section>
+
 <!-- VIEW 4: BATCH -->
 <section id="view-batch" class="hidden flex-1 flex-col bg-slate-950 overflow-hidden min-h-0">
   <div class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 shrink-0">
@@ -176,6 +221,7 @@ input[type=range]::-moz-range-track{height:4px;background:#334155;border-radius:
         </div>
       </div>
       <div class="flex gap-2">
+        <button onclick="openCompress()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-sm">🗜️ Nén PDF</button>
         <button onclick="clearAllPages()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm">Xóa hết</button>
         <button onclick="exportToPDF()" class="flex-1 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 font-bold text-sm">⬇ Tải PDF</button>
       </div>
@@ -235,7 +281,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function switchView(name) {
   state.currentView = name;
-  ['camera', 'crop', 'filter', 'review', 'batch'].forEach(v => {
+  ['camera', 'crop', 'filter', 'review', 'compress', 'batch'].forEach(v => {
     const el = $('view-' + v), on = v === name;
     el.classList.toggle('hidden', !on); el.classList.toggle('flex', on);
   });
@@ -243,6 +289,7 @@ function switchView(name) {
   if (name === 'filter') setTimeout(fitResultCanvas, 30);
   if (name === 'batch') renderBatchView();
   if (name === 'review') renderReview();
+  if (name === 'compress') refreshCompressUI();
 }
 function returnToCamera() { switchView('camera'); }
 function cancelCrop() { if (state.editingId) { endEdit(); switchView('review'); return; } returnToCamera(); }
@@ -813,6 +860,166 @@ async function processQueue() {
   }
 }
 window.addEventListener('DOMContentLoaded', () => setCaptureMode('single'));
+
+/* ===== NÉN PDF VỀ DUNG LƯỢNG MONG MUỐN ===== */
+const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const CMP_BASE = 2800;   // cạnh dài tối đa khi vẽ lại trang PDF tải lên (~240dpi cho A4)
+const cmp = { mode: 'current', file: null, pdf: null, name: '', size: 0, pages: 0, from: 'camera', out: null };
+const dataBytes = u => Math.floor((u.length - 23) * 3 / 4);
+const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+let pdfJsLoading = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  if (pdfJsLoading) return pdfJsLoading;
+  pdfJsLoading = new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = PDFJS_URL;
+    sc.onload = () => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([`importScripts("${PDFJS_WORKER}");`], { type: 'text/javascript' }));
+      ok();
+    };
+    sc.onerror = () => { pdfJsLoading = null; no(new Error('Không tải được thư viện đọc PDF (cần có mạng).')); };
+    document.head.appendChild(sc);
+  });
+  return pdfJsLoading;
+}
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+
+function openCompress() { cmp.from = state.currentView; switchView('compress'); }
+function cmpBack() { switchView(cmp.from && cmp.from !== 'compress' ? cmp.from : 'camera'); }
+function cmpUseCurrent() { cmp.mode = 'current'; refreshCompressUI(); }
+function cmpPreset(v, u) { $('cmp-target').value = v; $('cmp-unit').value = u; }
+function refreshCompressUI() {
+  const n = state.scannedPages.length;
+  $('cmp-btn-current').disabled = !n;
+  $('cmp-btn-current').textContent = `📄 PDF hiện tại (${n} trang)`;
+  if (cmp.mode === 'current' && !n && cmp.pdf) cmp.mode = 'upload';
+  const cur = cmp.mode === 'current';
+  const on = 'border-sky-400 bg-sky-500/15 text-sky-300 font-semibold', off = 'border-slate-700 bg-slate-800/70 text-slate-300';
+  $('cmp-btn-current').className = 'px-3 py-2.5 rounded-xl border text-sm disabled:opacity-40 ' + (cur ? on : off);
+  $('cmp-btn-upload').className = 'px-3 py-2.5 rounded-xl border text-sm ' + (!cur && cmp.pdf ? on : off);
+  if (cur) {
+    cmp.pages = n; cmp.size = state.scannedPages.reduce((a, p) => a + dataBytes(p.dataUrl), 0);
+    cmp.name = ($('pdf-filename').value || 'TaiLieu_Scan').replace(/\.pdf$/i, '');
+    $('cmp-source-info').textContent = n ? `PDF hiện tại: ${n} trang • khoảng ${fmtSize(cmp.size)}` : 'Chưa có trang nào — hãy scan hoặc tải PDF lên.';
+  } else {
+    $('cmp-source-info').textContent = cmp.pdf ? `${cmp.file.name} • ${cmp.pages} trang • ${fmtSize(cmp.size)}` : 'Chưa chọn file';
+  }
+  $('cmp-result').classList.add('hidden');
+}
+async function cmpLoadFile(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  setLoading(true, 'Đang đọc file PDF...');
+  try {
+    await loadPdfJs();
+    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    cmp.mode = 'upload'; cmp.file = f; cmp.pdf = doc; cmp.pages = doc.numPages; cmp.size = f.size; cmp.name = f.name.replace(/\.pdf$/i, '');
+    setLoading(false); refreshCompressUI();
+  } catch (err) {
+    console.error(err); setLoading(false);
+    showToast(err && err.name === 'PasswordException' ? 'PDF này có mật khẩu, hãy mở khoá trước.' : (err && err.message && /mạng/.test(err.message) ? err.message : 'Không đọc được file PDF này.'), '❌');
+  }
+}
+async function getPageCanvas(i, sc) {   // sc: tỉ lệ so với độ phân giải gốc
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  if (cmp.mode === 'current') {
+    const img = await loadImg(state.scannedPages[i].dataUrl);
+    c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+    return { c };
+  }
+  const page = await cmp.pdf.getPage(i + 1), v1 = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: CMP_BASE / Math.max(v1.width, v1.height) * sc });
+  c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: x, viewport: vp }).promise; page.cleanup();
+  return { c, ptW: v1.width, ptH: v1.height };
+}
+function scaledCanvas(c, s) {
+  if (s >= .999) return c;
+  const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(c.width * s)); o.height = Math.max(1, Math.round(c.height * s));
+  const x = o.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height);
+  return o;
+}
+function toGray(c) {
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), a = im.data;
+  for (let i = 0; i < a.length; i += 4) a[i] = a[i+1] = a[i+2] = .299 * a[i] + .587 * a[i+1] + .114 * a[i+2];
+  x.putImageData(im, 0, 0);
+}
+function encodeCanvas(c, q, gray) { if (gray) toGray(c); return c.toDataURL('image/jpeg', q); }
+
+async function runCompress() {
+  const N = cmp.mode === 'current' ? state.scannedPages.length : cmp.pages;
+  if (!N || (cmp.mode === 'upload' && !cmp.pdf)) { showToast('Hãy chọn file PDF trước.', '⚠️'); return; }
+  const tv = parseFloat($('cmp-target').value);
+  if (!(tv > 0)) { showToast('Hãy nhập dung lượng mong muốn.', '⚠️'); return; }
+  const T = tv * ($('cmp-unit').value === 'MB' ? 1048576 : 1024), gray = $('cmp-gray').checked;
+  if (T >= cmp.size * .98) { showToast(`File hiện chỉ ${fmtSize(cmp.size)}, hãy chọn mức nhỏ hơn.`, '⚠️'); return; }
+  if (!window.jspdf) { showToast('Thư viện PDF chưa tải xong, thử lại sau giây lát.', '⚠️'); return; }
+  try {
+    if (cmp.mode === 'upload') await loadPdfJs();
+    setLoading(true, 'Đang phân tích để chọn mức nén phù hợp...'); await nextFrame();
+    const overhead = 3000 + N * 600, budget = Math.max(5000, T - overhead);
+    const idx = N <= 4 ? [...Array(N).keys()] : [0, Math.floor(N / 3), Math.floor(2 * N / 3), N - 1];
+    const samples = []; for (const i of idx) samples.push((await getPageCanvas(i, 1)).c);
+    let evals = 0;
+    const est = async (s, q) => {
+      setLoading(true, `Đang tìm mức nén phù hợp... (${++evals})`); await nextFrame();
+      let tot = 0; for (const c of samples) tot += dataBytes(encodeCanvas(scaledCanvas(c, s), q, gray));
+      return tot / samples.length * N;
+    };
+    // Giữ độ phân giải cao nhất có thể (chữ nét), chỉ hạ chất lượng JPEG tới mức ~0.55 trước khi phải thu nhỏ ảnh
+    let S = .25, Q = .35;
+    for (const s of [1, .85, .7, .6, .5, .4, .32, .25]) {
+      if (await est(s, .55) <= budget) {
+        S = s; let lo = .55, hi = .92;
+        for (let k = 0; k < 5; k++) { const mid = (lo + hi) / 2; if (await est(s, mid) <= budget) lo = mid; else hi = mid; }
+        Q = lo; break;
+      }
+    }
+    samples.length = 0;
+    let q = Q, s = S, out, total;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      out = []; total = 0;
+      for (let i = 0; i < N; i++) {
+        setLoading(true, `Đang nén trang ${i + 1}/${N}...`); await nextFrame();
+        const pg = await getPageCanvas(i, s), url = encodeCanvas(pg.c, q, gray);
+        total += dataBytes(url); out.push({ url, w: pg.c.width, h: pg.c.height, ptW: pg.ptW, ptH: pg.ptH });
+      }
+      if (total + overhead <= T) break;
+      if (q > .45) q = Math.max(.4, q - .08); else s *= .85;
+    }
+    setLoading(true, 'Đang đóng gói PDF...'); await nextFrame();
+    const { jsPDF } = window.jspdf; let pdf = null;
+    out.forEach(o => {
+      let W, H, x = 0, y = 0, iw, ih;
+      if (cmp.mode === 'current') {
+        const land = o.w > o.h; W = land ? 841.89 : 595.28; H = land ? 595.28 : 841.89;
+        const m = 11.34, k = Math.min((W - 2 * m) / o.w, (H - 2 * m) / o.h); iw = o.w * k; ih = o.h * k; x = (W - iw) / 2; y = (H - ih) / 2;
+      } else { W = o.ptW; H = o.ptH; iw = W; ih = H; }
+      const ori = W > H ? 'l' : 'p';
+      if (!pdf) pdf = new jsPDF({ orientation: ori, unit: 'pt', format: [W, H], compress: true }); else pdf.addPage([W, H], ori);
+      pdf.addImage(o.url, 'JPEG', x, y, iw, ih, undefined, 'NONE');
+    });
+    const real = pdf.output('blob').size;
+    cmp.out = pdf; setLoading(false);
+    const saved = Math.max(0, Math.round((1 - real / cmp.size) * 100)), ok = real <= T;
+    $('cmp-result-text').innerHTML = `${ok ? '✅ Đã nén xong' : '⚠️ Chưa đạt mức mong muốn, đây là mức nhỏ nhất làm được'}: <b>${fmtSize(cmp.size)}</b> → <b>${fmtSize(real)}</b> (giảm ${saved}%)` +
+      (ok ? '' : `<br><span class="text-amber-300 text-xs">Mục tiêu ${fmtSize(T)}. Hãy thử bật "ảnh xám" hoặc chọn mức lớn hơn.</span>`);
+    $('cmp-out-name').value = cmp.name + '_nen';
+    $('cmp-result').classList.remove('hidden');
+    $('cmp-result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) {
+    console.error(err); setLoading(false);
+    showToast(err && err.message && /mạng/.test(err.message) ? err.message : 'Có lỗi khi nén PDF.', '❌');
+  }
+}
+function cmpDownload() {
+  if (!cmp.out) return;
+  let n = $('cmp-out-name').value.trim().replace(/[\\/:*?"<>|]/g, '_') || 'TaiLieu_nen';
+  if (!/\.pdf$/i.test(n)) n += '.pdf';
+  cmp.out.save(n); showToast(`Đã tải "${n}"`, '🎉');
+}
 </script>
 </body>
 </html>
